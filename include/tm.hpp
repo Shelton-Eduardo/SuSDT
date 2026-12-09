@@ -1,0 +1,111 @@
+#if !defined(TS_IMPLEMENTATION_HPP)
+#define TS_IMPLEMENTATION_HPP
+
+#include <type_traits>
+#include <concepts>
+#include <cstddef>
+#include <cstdint>
+#include <ostream>
+
+namespace TM_PRIVATE_DETAILS {
+    template <typename T, std::size_t ratio>
+        requires std::is_arithmetic_v<T>
+    struct time_unit;
+
+    template <typename>
+    struct is_time_units { static constexpr bool VALUE = false; };
+
+    template <typename T, std::size_t V>
+    struct is_time_units<time_unit<T, V>> { static constexpr bool VALUE = true; };
+
+    template <class U>
+    concept TIME_UNIT = is_time_units<std::remove_cvref_t<U>>::VALUE;
+
+    template <typename T, std::size_t ratio>
+        requires std::is_arithmetic_v<T>
+    struct time_unit {
+        T count;
+        static constexpr std::size_t R = ratio;
+        // Constructors & Assignment
+        time_unit();
+        explicit time_unit(T c) noexcept;
+        time_unit(const time_unit& source);
+        time_unit(time_unit&& source) noexcept;
+        time_unit& operator=(const time_unit& source);
+        time_unit& operator=(time_unit&& source) noexcept;
+        template <TIME_UNIT RR>
+            requires (!std::same_as<std::remove_cvref_t<RR>, time_unit>) && (RR::R > ratio)
+        time_unit(const RR& source);
+
+        template <TIME_UNIT RR>
+            requires (!std::same_as<std::remove_cvref_t<RR>, time_unit>)  && (RR::R > ratio)
+        time_unit& operator=(const RR& source);
+
+        // Destructor
+        ~time_unit() noexcept = default;
+
+        // Member Operators
+        time_unit& operator++() noexcept;
+        time_unit operator++(int) noexcept;
+
+        // Hidden Friend Functions (defined inline)
+        friend std::ostream& operator<<(std::ostream& printer, const time_unit& source) {
+            return printer << source.count;
+        }
+
+        template <TIME_UNIT RR>
+        friend time_unit operator+(const time_unit& lhs, const RR& rhs) {
+            return time_unit(lhs.count + time_unit(rhs).count);
+        }
+
+        template <TIME_UNIT RR>
+        friend time_unit operator-(const time_unit& lhs, const RR& rhs) {
+            return time_unit(lhs.count - time_unit(rhs).count);
+        }
+    };
+}
+
+#include <cstdint>
+#include <cstddef>
+
+namespace TM{
+
+// Base unit: 1 nanosecond = 1 tick
+template <typename T = std::int64_t>
+using Nanoseconds = TM_PRIVATE_DETAILS::time_unit<T, 1ULL>;
+
+template <typename T = std::int64_t>
+using Microseconds = TM_PRIVATE_DETAILS::time_unit<T, 1'000ULL>;
+
+template <typename T = std::int64_t>
+using Milliseconds = TM_PRIVATE_DETAILS::time_unit<T, 1'000'000ULL>;
+
+template <typename T = std::int64_t>
+using Seconds = TM_PRIVATE_DETAILS::time_unit<T, 1'000'000'000ULL>;
+
+template <typename T = std::int64_t>
+using Minutes = TM_PRIVATE_DETAILS::time_unit<T, 60'000'000'000ULL>;
+
+template <typename T = std::int64_t>
+using Hours = TM_PRIVATE_DETAILS::time_unit<T, 3'600'000'000'000ULL>;
+
+template <typename T = std::int64_t>
+using Days = TM_PRIVATE_DETAILS::time_unit<T, 86'400'000'000'000ULL>;
+
+template <typename T = std::int64_t>
+using Weeks = TM_PRIVATE_DETAILS::time_unit<T, 604'800'000'000'000ULL>;
+
+template <typename T = std::int64_t>
+using Months = TM_PRIVATE_DETAILS::time_unit<T, 2'629'746'000'000'000ULL>;
+
+template <typename T = std::int64_t>
+using Years = TM_PRIVATE_DETAILS::time_unit<T, 31'556'952'000'000'000ULL>;
+
+template <typename T = std::int64_t>
+using Decades = TM_PRIVATE_DETAILS::time_unit<T, 315'569'520'000'000'000ULL>;
+}
+
+
+#include "tm.inl"
+
+#endif

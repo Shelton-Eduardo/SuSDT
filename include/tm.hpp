@@ -65,9 +65,6 @@ namespace TM_PRIVATE_DETAILS {
     };
 }
 
-#include <cstdint>
-#include <cstddef>
-
 namespace TM{
 
 // Base unit: 1 nanosecond = 1 tick

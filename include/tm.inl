@@ -40,14 +40,14 @@ TM_PRIVATE_DETAILS::time_unit<T, ratio>& TM_PRIVATE_DETAILS::time_unit<T, ratio>
 template <typename T, std::size_t ratio>
     requires std::is_arithmetic_v<T>
 template <TM_PRIVATE_DETAILS::TIME_UNIT RR>
-    requires (!std::same_as<std::remove_cvref_t<RR>, TM_PRIVATE_DETAILS::time_unit<T, ratio>>) && (RR::R > ratio)
+    requires (!std::same_as<std::remove_cvref_t<RR>, TM_PRIVATE_DETAILS::time_unit<T, ratio>>)
 TM_PRIVATE_DETAILS::time_unit<T, ratio>::time_unit(const RR& source)
     : count(static_cast<T>((source.count * RR::R) / R)) {}
 
 template <typename T, std::size_t ratio>
     requires std::is_arithmetic_v<T>
 template <TM_PRIVATE_DETAILS::TIME_UNIT RR>
-    requires (!std::same_as<std::remove_cvref_t<RR>, TM_PRIVATE_DETAILS::time_unit<T, ratio>>) && (RR::R > ratio)
+    requires (!std::same_as<std::remove_cvref_t<RR>, TM_PRIVATE_DETAILS::time_unit<T, ratio>>)
 TM_PRIVATE_DETAILS::time_unit<T, ratio>& TM_PRIVATE_DETAILS::time_unit<T, ratio>::operator=(const RR& source) {
     count = static_cast<T>((source.count * RR::R) / R);
     return *this;
@@ -66,4 +66,12 @@ TM_PRIVATE_DETAILS::time_unit<T, ratio> TM_PRIVATE_DETAILS::time_unit<T, ratio>:
     time_unit<T, ratio> temp = *this;
     ++count;
     return temp;
+}
+
+namespace TM{
+    template <>
+    struct PERF<>{
+        TM::Nanoseconds<> perfomance;
+        explicit PERF(Nanoseconds<> per) noexcept : perfomance(per){}
+    };
 }

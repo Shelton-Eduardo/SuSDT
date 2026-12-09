@@ -34,11 +34,13 @@ namespace TM_PRIVATE_DETAILS {
         time_unit& operator=(const time_unit& source);
         time_unit& operator=(time_unit&& source) noexcept;
         template <TIME_UNIT RR>
-            requires (!std::same_as<std::remove_cvref_t<RR>, time_unit>) && (RR::R > ratio)
+            requires (!std::same_as<std::remove_cvref_t<RR>, time_unit>)
+            explicit (!(std::is_floating_point_v<T> || RR::R > R))
         time_unit(const RR& source);
 
         template <TIME_UNIT RR>
-            requires (!std::same_as<std::remove_cvref_t<RR>, time_unit>)  && (RR::R > ratio)
+            requires (!std::same_as<std::remove_cvref_t<RR>, time_unit>)
+            explicit (!(std::is_floating_point_v<T> || RR::R > R))
         time_unit& operator=(const RR& source);
 
         // Destructor
@@ -68,38 +70,57 @@ namespace TM_PRIVATE_DETAILS {
 namespace TM{
 
 // Base unit: 1 nanosecond = 1 tick
-template <typename T = std::int64_t>
+template <typename T = std::uint64_t>
 using Nanoseconds = TM_PRIVATE_DETAILS::time_unit<T, 1ULL>;
 
-template <typename T = std::int64_t>
+template <typename T = std::uint64_t>
 using Microseconds = TM_PRIVATE_DETAILS::time_unit<T, 1'000ULL>;
 
-template <typename T = std::int64_t>
+template <typename T = std::uint64_t>
 using Milliseconds = TM_PRIVATE_DETAILS::time_unit<T, 1'000'000ULL>;
 
-template <typename T = std::int64_t>
+template <typename T = std::uint64_t>
 using Seconds = TM_PRIVATE_DETAILS::time_unit<T, 1'000'000'000ULL>;
 
-template <typename T = std::int64_t>
+template <typename T = std::uint64_t>
 using Minutes = TM_PRIVATE_DETAILS::time_unit<T, 60'000'000'000ULL>;
 
-template <typename T = std::int64_t>
+template <typename T = std::uint64_t>
 using Hours = TM_PRIVATE_DETAILS::time_unit<T, 3'600'000'000'000ULL>;
 
-template <typename T = std::int64_t>
+template <typename T = std::uint64_t>
 using Days = TM_PRIVATE_DETAILS::time_unit<T, 86'400'000'000'000ULL>;
 
-template <typename T = std::int64_t>
+template <typename T = std::uint64_t>
 using Weeks = TM_PRIVATE_DETAILS::time_unit<T, 604'800'000'000'000ULL>;
 
-template <typename T = std::int64_t>
+template <typename T = std::uint64_t>
 using Months = TM_PRIVATE_DETAILS::time_unit<T, 2'629'746'000'000'000ULL>;
 
-template <typename T = std::int64_t>
+template <typename T = std::uint64_t>
 using Years = TM_PRIVATE_DETAILS::time_unit<T, 31'556'952'000'000'000ULL>;
 
-template <typename T = std::int64_t>
+template <typename T = std::uint64_t>
 using Decades = TM_PRIVATE_DETAILS::time_unit<T, 315'569'520'000'000'000ULL>;
+}
+
+namespace TM{
+    template <typename RETURN = void>
+    struct PERF{
+        RETURN return_value;
+        TM::Nanoseconds<> perfomance;
+        constexpr PERF(RETURN&& val, TM::Nanoseconds<> per) noexcept(std::is_nothrow_move_constructible_v<RETURN>) : 
+            return_value(std::forward<RETURN>(val)), perfomance(per){}
+    };
+
+    void sleep(Nanoseconds<> ns) noexcept;
+}
+
+namespace TM::HighPrecisionTimer{
+    TM::Nanoseconds<> now() noexcept;
+    
+    template <typename FUNC, typename... ARGS>
+    [[nodiscard]] auto perf_time(FUNC function, ARGS&&... args) noexcept(noexcept(function(std::forward<ARGS>(args)...)));
 }
 
 

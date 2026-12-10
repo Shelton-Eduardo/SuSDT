@@ -42,14 +42,20 @@ template <typename T, std::size_t ratio>
 template <TM_PRIVATE_DETAILS::TIME_UNIT RR>
     requires (!std::same_as<std::remove_cvref_t<RR>, TM_PRIVATE_DETAILS::time_unit<T, ratio>>)
 TM_PRIVATE_DETAILS::time_unit<T, ratio>::time_unit(const RR& source)
-    : count(static_cast<T>((source.count * RR::R) / R)) {}
+    : count(static_cast<T>((source.count * RR::R) / R)){
+        if constexpr(std::is_floating_point_v<T> && !std::is_floating_point_v<decltype(source.count)>){
+            count = static_cast<T>(source.count) * static_cast<T>(RR::R) / static_cast<T>(R);
+        }
+    }
 
 template <typename T, std::size_t ratio>
     requires std::is_arithmetic_v<T>
 template <TM_PRIVATE_DETAILS::TIME_UNIT RR>
     requires (!std::same_as<std::remove_cvref_t<RR>, TM_PRIVATE_DETAILS::time_unit<T, ratio>>)
 TM_PRIVATE_DETAILS::time_unit<T, ratio>& TM_PRIVATE_DETAILS::time_unit<T, ratio>::operator=(const RR& source) {
-    count = static_cast<T>((source.count * RR::R) / R);
+     if constexpr(std::is_floating_point_v<T> && !std::is_floating_point_v<decltype(source.count)>){
+        count = static_cast<T>(source.count) * static_cast<T>(RR::R) / static_cast<T>(R);
+    } else count = static_cast<T>((source.count * RR::R) / R);
     return *this;
 }
 

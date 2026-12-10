@@ -20,13 +20,5 @@ namespace TM::HighPrecisionTimer{
 
 #include <iostream>
 int main(){
-    auto start = TM::HighPrecisionTimer::now();
-    std::cout << "Hello Word" << std::endl;
-    auto query = TM::HighPrecisionTimer::perf_time([](){TM::sleep(TM::Seconds(5));});
-    TM::sleep(TM::Seconds(2));
-    std::cout << "Bie Word" << std::endl;
-    auto elapsed = TM::HighPrecisionTimer::now() - start;
-    std::cout << "STATS:" << std::endl << "REAL_ELAPSED (s): " << TM::Seconds(elapsed) <<
-    std::endl << "PERFM(s): " << TM::Seconds(query.perfomance);
     return 0;
 }

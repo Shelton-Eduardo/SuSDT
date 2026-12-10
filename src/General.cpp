@@ -20,5 +20,18 @@ namespace TM::HighPrecisionTimer{
 
 #include <iostream>
 int main(){
+    auto analysis = TM::HighPrecisionTimer::perf_time([](){
+        TM::Hours<double> h{38};
+        TM::Days<double> d{h};
+        std::cout << d << std::endl;
+    });
+
+    std::cout << TM::Nanoseconds<double>(analysis.perfomance) << std::endl;
+    std::cout << TM::Milliseconds<double>(analysis.perfomance) << std::endl;
+    std::cout << TM::Microseconds<double>(analysis.perfomance) << std::endl;
+    std::cout << TM::Seconds<double>(analysis.perfomance) << std::endl;
+
+
+
     return 0;
 }

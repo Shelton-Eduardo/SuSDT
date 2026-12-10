@@ -2,10 +2,23 @@
 #define TS_IMPLEMENTATION_HPP
 
 #include <type_traits>
+#include <exception>
 #include <concepts>
 #include <cstddef>
 #include <cstdint>
 #include <ostream>
+
+namespace TM::Exceptions{
+    class SystemFailure : std::exception{
+        private:
+            const char* msg;
+        public:
+            SystemFailure(const char* m = "Unknown System Failure") : msg(m){}
+            const char* what() const noexcept override{
+                return msg;
+            }
+    };
+}
 
 namespace TM_PRIVATE_DETAILS {
     template <typename T, std::size_t ratio>
@@ -104,7 +117,7 @@ template <typename T = std::uint64_t>
 using Decades = TM_PRIVATE_DETAILS::time_unit<T, 315'569'520'000'000'000ULL>;
 }
 
-namespace TM{
+namespace TM{ // structs
     template <typename RETURN = void>
     struct PERF{
         RETURN return_value;
@@ -113,7 +126,19 @@ namespace TM{
             return_value(std::forward<RETURN>(val)), perfomance(per){}
     };
 
+    struct PERF_ALL{
+        TM::Nanoseconds<> idle,
+                          kernel_mode,
+                          user_mode;
+        PERF_ALL() noexcept;
+        PERF_ALL(std::uint64_t i, std::uint64_t k, std::uint64_t u) noexcept;
+    };
+}
+
+namespace TM{ // functions
     void sleep(Nanoseconds<> ns) noexcept;
+    TM::Nanoseconds<> uptime() noexcept;
+    PERF_ALL system_profile() noexcept;
 }
 
 namespace TM::HighPrecisionTimer{
@@ -127,3 +152,14 @@ namespace TM::HighPrecisionTimer{
 #include "tm.inl"
 
 #endif
+
+/* To consider
+
+if constexpr (std::is_floating_point_v<T>) {
+            return (static_cast<T>(source.count) * static_cast<T>(RR::R)) / static_cast<T>(R);
+        } else {
+            return static_cast<T>((source.count * RR::R) / R);
+        }
+
+
+*/

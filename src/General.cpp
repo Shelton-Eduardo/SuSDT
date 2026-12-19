@@ -26,36 +26,10 @@ namespace TM::HighPrecisionTimer{
 
 #include <iostream>
 int main(){
-    auto time = TM::SystemTime::getcurrenttime();
-    auto timeUTC = TM::SystemTime::getcurrenttime(true);
-    std::cout << time << '\n' << timeUTC << '\n';
-    switch (time.DayOfWeek)
-    {
-    case 0:
-        std::cout << "Sunday";
-        break;
-    case 1:
-        std::cout << "Monday";
-        break;
-    case 2:
-        std::cout << "Tuesday";
-        break;
-    case 3:
-        std::cout << "Wednesday";
-        break;
-    case 4:
-        std::cout << "Thursay";
-        break;
-    case 5:
-        std::cout << "Friday";
-        break;
-    case 6:
-        std::cout << "Saturday";
-        break;
-    default:
-        std::cout << "Invalid Day Of The Week";
-        break;
-    }
-
+    TM::Minutes<double> t{TM::uptime()};
+    std::cout << t << std::endl;
+    auto b = TM::system_profile();
+    std::cout << "Kernel: " << TM::Minutes<double>(b.kernel_mode) << '\n' << "Idle: " <<
+    TM::Minutes<double>(b.idle) << '\n' << "User: " << TM::Minutes<double>(b.user_mode);
     return 0;
 }

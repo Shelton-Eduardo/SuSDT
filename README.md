@@ -1,193 +1,213 @@
-SuSDT
+# SuSDT
 
-System-level utilities for Steady & Deterministic Timing
+**System-level utilities for Steady & Deterministic Timing**
 
-SuSDT is a lightweight, zero-dependency, low-level C++20 library built from scratch for high-resolution monotonic timing, deterministic unit conversions, callable benchmarking, wall-clock calendar queries, thread sleep control, system uptime reporting, and CPU utilization profiling across Windows and Linux.
+SuSDT is a lightweight, zero-dependency, low-level C++20 library built from scratch for monotonic high-precision timing, typed duration arithmetic, callable benchmarking, wall-clock calendar queries, sleep control, uptime tracking, and system CPU profiling across Windows and Linux.
 
-Designed without <chrono> abstraction bloat or exposed OS headers in user translation units, SuSDT unifies Windows and Linux under the TM:: namespace with predictable noexcept hot paths.
+All platform headers (`<windows.h>`, POSIX/Linux headers) are isolated inside the platform source files, keeping `include/tm.hpp` clean and portable.
 
-Versioning Scheme (proud.core_feature.shame_bugs)
+---
+
+## Versioning Scheme (`proud.core_feature.shame_bugs`)
 
 SuSDT follows a custom three-part versioning convention:
 
-proud (Major): Major architectural milestones (1 marks cross-platform Windows and Linux parity across timing, calendar, sleep, uptime, and profiling utilities).
+- **`proud` (Major):** Major architectural milestones (`1` marks cross-platform parity between Windows and Linux).
+- **`core_feature` (Minor):** Completed timing subsystems and public API additions.
+- **`shame_bugs` (Patch):** Known rough edges, bug fixes, and polish updates.
 
-core_feature (Minor): Completed timing subsystems and API capabilities.
+**Current Release:** `v1.0.0`
 
-shame_bugs (Patch): Known rough edges, bug fixes, and calibration polish items.
+---
 
-Current Release
+## Key Features
 
-v1.0.0 (Current): Full cross-platform parity under TM:: including strongly typed time_unit aliases (Nanoseconds through Decades), TM::HighPrecisionTimer (now(), perf_time()), TM::SystemTime::getcurrenttime(bool UTC), TM::sleep(), TM::uptime(), TM::system_profile(), and TM::Exceptions::SystemFailure.
+- **Zero External Dependencies:** Requires only standard C++20 headers in the public interface and native OS APIs in the platform backends.
+- **No User-Overridable Macros:** Works out of the box with no compile-time `#define` configuration flags required.
+- **Strongly Typed Time Units (`TM::Nanoseconds` – `TM::Decades`):** Concept-constrained (`TIME_UNIT`) duration templates built on a 1-nanosecond base tick (`std::uint64_t` by default, or any arithmetic type `T`).
+- **Safe Conversion Rules:** Converting to a floating-point unit or from a coarser unit to a finer unit is implicit; narrowing integer conversions (finer or equal unit to an integer target) require explicit conversion.
+- **High-Precision Timing & Benchmarking (`TM::HighPrecisionTimer`):** Monotonic `now()` sampling and a variadic `perf_time()` wrapper returning elapsed duration alongside callable return values (`TM::PERF<RETURN>` / `TM::PERF<>` for `void`).
+- **Wall-Clock & System Utilities (`TM::SystemTime` & `TM::`):** UTC or local calendar time (`getcurrenttime`), nanosecond sleep (`sleep`), system uptime (`uptime`), and idle/kernel/user CPU time profiling (`system_profile`).
+- **Minimal Exception Surface (`TM::Exceptions::SystemFailure`):** Hot-path timing (`now()`), `sleep()`, `uptime()`, and `system_profile()` are `noexcept`. System errors inherit publicly from `std::exception`.
 
-Platform Architecture & OS Parity (v1.0.0)
+---
 
-OS headers (<windows.h> and POSIX/Linux headers) remain strictly isolated inside src/Windows.cpp and src/Linux.cpp.
+## Platform Architecture & OS Parity (`v1.0.0`)
 
-Feature / Function
+| Feature | Windows (`src/Windows.cpp`) | Linux (`src/Linux.cpp`) | Notes |
+| --- | --- | --- | --- |
+| `TM::HighPrecisionTimer::now()` | `QueryPerformanceCounter` / `QueryPerformanceFrequency` | `clock_gettime(CLOCK_MONOTONIC_RAW)` | Strictly monotonic; immune to wall-clock adjustments (`noexcept`) |
+| `TM::SystemTime::getcurrenttime(false)` | `GetLocalTime` | `localtime_r` | Returns local calendar date & time (`DATETIME`) |
+| `TM::SystemTime::getcurrenttime(true)` | `GetSystemTime` | `gmtime_r` | Returns UTC calendar date & time (`DATETIME`) |
+| `TM::uptime()` | OS uptime API (e.g. `GetTickCount64`) | OS boot/monotonic clock | Returns `TM::Nanoseconds<>` (`noexcept`) |
+| `TM::system_profile()` | OS CPU times API (e.g. `GetSystemTimes`) | `/proc/stat` | Returns `TM::PERF_ALL` (`idle`, `kernel_mode`, `user_mode`) |
+| `TM::sleep(ns)` | Win32 sleep primitive | POSIX sleep primitive | Suspends calling thread (`noexcept`) |
+| Shared Core Utilities | `src/General.cpp` | `src/General.cpp` | Shared generic helpers and struct construction |
 
-Windows (src/Windows.cpp)
+---
 
-Linux (src/Linux.cpp)
+## API Overview
 
-Notes
+### 1. Time Unit Aliases (`namespace TM`)
 
-TM::HighPrecisionTimer::now()
+All aliases wrap the internal `time_unit<T, ratio>` template, where `T` satisfies `std::is_arithmetic_v<T>` (defaults to `std::uint64_t`) and `ratio` is expressed relative to 1 nanosecond:
 
-QueryPerformanceCounter & QueryPerformanceFrequency
+| Alias | Ratio (in ns) | Notes |
+| --- | ---: | --- |
+| `TM::Nanoseconds<T>` | `1` | Base tick unit |
+| `TM::Microseconds<T>` | `1'000` | $10^3$ ns |
+| `TM::Milliseconds<T>` | `1'000'000` | $10^6$ ns |
+| `TM::Seconds<T>` | `1'000'000'000` | $10^9$ ns |
+| `TM::Minutes<T>` | `60'000'000'000` | 60 seconds |
+| `TM::Hours<T>` | `3'600'000'000'000` | 60 minutes |
+| `TM::Days<T>` | `86'400'000'000'000` | 24 hours |
+| `TM::Weeks<T>` | `604'800'000'000'000` | 7 days |
+| `TM::Months<T>` | `2'629'746'000'000'000` | Mean Gregorian month (30.436875 days) |
+| `TM::Years<T>` | `31'556'952'000'000'000` | Mean Gregorian year (365.2425 days) |
+| `TM::Decades<T>` | `315'569'520'000'000'000` | 10 mean Gregorian years |
 
-clock_gettime(CLOCK_MONOTONIC_RAW)
+**Supported `time_unit` operations:**
+- Public member `count` (of type `T`) and static constant `R` (`std::size_t` ratio).
+- Default constructor (`count = 0`), `explicit time_unit(T c) noexcept`, copy/move constructors and assignment (move resets source `count` to `0`).
+- Cross-unit converting constructors and assignment operators (`explicit` unless `std::is_floating_point_v<T>` or `source::R > target::R`).
+- Pre/post increment and decrement (`++`, `--`).
+- Cross-unit binary `+` and `-` (converts the right-hand operand into the left-hand unit and returns the left-hand type).
+- Stream output `operator<<` (prints `count` directly, with no unit suffix).
 
-Strictly monotonic; nanosecond base resolution
+> **Conversion Note:** Integer-to-integer conversions compute `(source.count * RR::R) / R`. When converting very large integer counts between units with large ratios (such as `Years` or `Decades`), consider using a floating-point unit type (e.g., `TM::Seconds<double>`) to avoid intermediate integer overflow.
 
-TM::SystemTime::getcurrenttime(false)
+### 2. Data Structures (`namespace TM` & `DATETIME`)
 
-GetLocalTime
+- **`TM::PERF<RETURN = void>`**
+  - Non-`void` specialization: holds `RETURN return_value` and `TM::Nanoseconds<> performance`.
+  - `void` specialization (`TM::PERF<>`): holds `TM::Nanoseconds<> performance`.
+- **`TM::PERF_ALL`**
+  - Holds `TM::Nanoseconds<> idle`, `kernel_mode`, and `user_mode`.
+- **`DATETIME`** (returned by `TM::SystemTime::getcurrenttime`)
+  - `unsigned short` fields: `Year`, `Month`, `DayOfWeek`, `DayOfMonth`, `Hour`, `Minute`, `Second`.
+  - Supports `serialize(T& printer)` and `operator<<`, formatted as `Year-Month-DayOfMonth - Hour:Minute:Second`.
 
-localtime_r
+### 3. Functions
 
-Local wall-clock calendar breakdown
+```cpp
+// namespace TM
+void sleep(Nanoseconds<> ns) noexcept;
+TM::Nanoseconds<> uptime() noexcept;
+PERF_ALL system_profile() noexcept;
 
-TM::SystemTime::getcurrenttime(true)
+// namespace TM::HighPrecisionTimer
+TM::Nanoseconds<> now() noexcept;
 
-GetSystemTime
+template <typename FUNC, typename... ARGS>
+[[nodiscard]] auto perf_time(FUNC function, ARGS&&... args)
+    noexcept(noexcept(function(std::forward<ARGS>(args)...)));
 
-gmtime_r
+// namespace TM::SystemTime
+DATETIME getcurrenttime(bool UTC = false);
+```
 
-UTC wall-clock calendar breakdown
+### 4. Exceptions (`namespace TM::Exceptions`)
 
-TM::sleep(ns)
+- **`SystemFailure`** — inherits publicly from `std::exception`, overrides `what() const noexcept`, and defaults to `"Unknown System Failure"`.
 
-Win32 wait / sleep primitive
+---
 
-nanosleep
+## Project Layout
 
-noexcept thread suspension
-
-TM::uptime()
-
-GetTickCount64
-
-CLOCK_BOOTTIME / sysinfo
-
-Elapsed time since OS boot
-
-TM::system_profile()
-
-GetSystemTimes
-
-/proc/stat
-
-Cumulative idle, kernel_mode, and user_mode time
-
-Key Features
-
-1. Strongly Typed Time Units (TM::)
-
-All duration types are template aliases over TM_PRIVATE_DETAILS::time_unit<T, ratio> constrained by the C++20 TIME_UNIT concept (T defaults to std::uint64_t and must satisfy std::is_arithmetic_v<T>). The base resolution is 1 nanosecond = 1 tick.
-
-Available units: Nanoseconds, Microseconds, Milliseconds, Seconds, Minutes, Hours, Days, Weeks, Months, Years, Decades.
-
-Safe conversions: Coarser-to-finer conversions and conversions into floating-point types are implicit; narrowing conversions into coarser integer units are explicit.
-
-Operators & streaming: Supports ++, --, cross-unit + and - (converting the right-hand operand to the left-hand unit), move semantics (resetting moved-from count to 0), and operator<<.
-
-2. High-Precision Timing & Benchmarking (TM::HighPrecisionTimer)
-
-now(): Returns TM::Nanoseconds<> and is strictly noexcept.
-
-perf_time(function, args...): Invokes any callable, measures elapsed monotonic time, and returns TM::PERF<RETURN> (holding return_value and performance) or TM::PERF<> (holding only performance) for void callables. Conditionally noexcept based on the callable.
-
-3. Wall-Clock Time, Sleep, Uptime & CPU Profiling
-
-TM::SystemTime::getcurrenttime(bool UTC = false): Returns a DATETIME calendar breakdown (Year, Month, DayOfWeek, DayOfMonth, Hour, Minute, Second) with serialize() and operator<< formatting (YYYY-M-D - H:M:S). Throws TM::Exceptions::SystemFailure on OS failure.
-
-TM::sleep(Nanoseconds<> ns): Suspends the calling thread (noexcept). Coarser units convert implicitly.
-
-TM::uptime(): Returns elapsed time since system boot in TM::Nanoseconds<> (noexcept).
-
-TM::system_profile(): Returns TM::PERF_ALL with idle, kernel_mode, and user_mode CPU times (noexcept).
-
-4. Predictable Error Model
-
-Hot-path timing, unit arithmetic, sleep, uptime, and CPU profiling functions are strictly noexcept.
-
-Unrecoverable OS failures (such as wall-clock query errors) throw TM::Exceptions::SystemFailure (inheriting publicly from std::exception).
-
-Build & Compilation
-
-SuSDT has zero external dependencies and no user-overridable #define macros. It requires C++20 (for concepts, requires clauses, std::remove_cvref_t, and conditional explicit).
-
-Project Layout
-
+```text
 SuSDT/
 ├── include/
-│   ├── tm.hpp          # Public header (TM:: namespace, units, timers, system structs)
-│   └── tm.inl          # Inline template definitions & PERF<> specialization
+│   ├── tm.hpp          # Public header (TM:: namespaces, units, structs, API declarations)
+│   └── tm.inl          # Inline template implementations & PERF<> specialization
 ├── src/
-│   ├── General.cpp     # Cross-platform helpers & generic struct construction
-│   ├── Windows.cpp     # Win32 timing, sleep, uptime & CPU profiling backend
-│   └── Linux.cpp       # POSIX / Linux timing, sleep, uptime & CPU profiling backend
-└── LICENSE
+│   ├── General.cpp     # Shared cross-platform implementation
+│   ├── Windows.cpp     # Windows backend
+│   └── Linux.cpp       # Linux backend
+├── LICENSE
+└── README.md
+```
 
-Building from Source
+---
 
-Linux (GCC / Clang):
+## Build & Compilation
 
+SuSDT requires **C++20** or newer (due to concepts, `requires` clauses, `std::remove_cvref_t`, and conditional `explicit`). Compile `src/General.cpp` together with your target OS source file:
+
+**Linux (GCC / Clang):**
+```bash
 g++ -std=c++20 -O2 -Iinclude src/General.cpp src/Linux.cpp main.cpp -o app
+```
 
-Windows (MinGW-w64 / Clang):
-
+**Windows (MinGW / Clang):**
+```bash
 g++ -std=c++20 -O2 -Iinclude src/General.cpp src/Windows.cpp main.cpp -o app.exe
+```
 
-Windows (MSVC):
-
+**Windows (MSVC):**
+```bat
 cl /std:c++20 /O2 /Iinclude src\General.cpp src\Windows.cpp main.cpp /Fe:app.exe
+```
 
-Quick Example
+---
 
-#include "tm.hpp"
+## Quick Example
+
+```cpp
 #include <cstdint>
 #include <iostream>
+#include "tm.hpp"
 
-std::uint64_t sum_range(std::uint64_t n) noexcept {
-    return (n * (n + 1)) / 2;
+std::uint64_t compute_sum(std::uint64_t n) {
+    std::uint64_t total = 0;
+    for (std::uint64_t i = 0; i < n; ++i) {
+        total += i;
+    }
+    return total;
 }
 
 int main() {
     try {
-        auto t0 = TM::HighPrecisionTimer::now();
-        TM::sleep(TM::Milliseconds<>(50));
-        auto t1 = TM::HighPrecisionTimer::now();
+        // 1. High-precision monotonic delta
+        auto start = TM::HighPrecisionTimer::now();
+        TM::sleep(TM::Milliseconds<>(50)); // Implicit: coarser -> finer
+        auto end = TM::HighPrecisionTimer::now();
 
-        TM::Nanoseconds<> elapsed_ns = t1 - t0;
-        TM::Milliseconds<double> elapsed_ms = elapsed_ns;
-        std::cout << "Slept: " << elapsed_ns << " ns (" << elapsed_ms << " ms)\n";
+        TM::Nanoseconds<> elapsed_ns = end - start;
+        TM::Milliseconds<double> elapsed_ms = elapsed_ns; // Implicit: floating-point target
+        TM::Seconds<> elapsed_sec(elapsed_ns);            // Explicit: narrowing integer target
 
-        auto result = TM::HighPrecisionTimer::perf_time(sum_range, 1'000'000ULL);
-        std::cout << "sum_range = " << result.return_value
-                  << " in " << result.performance << " ns\n";
+        std::cout << "Sleep duration: " << elapsed_ns << " ns ("
+                  << elapsed_ms << " ms, " << elapsed_sec << " s)\n";
 
-        auto local_dt = TM::SystemTime::getcurrenttime(false);
-        auto utc_dt   = TM::SystemTime::getcurrenttime(true);
-        std::cout << "Local: " << local_dt << "\nUTC:   " << utc_dt << "\n";
+        // 2. Benchmark a callable and capture its return value
+        auto result = TM::HighPrecisionTimer::perf_time(compute_sum, 1'000'000ULL);
+        std::cout << "Sum: " << result.return_value
+                  << " | Elapsed: " << result.performance << " ns\n";
 
+        // 3. Wall-clock time (local vs. UTC)
+        auto local_now = TM::SystemTime::getcurrenttime(false);
+        auto utc_now   = TM::SystemTime::getcurrenttime(true);
+        std::cout << "Local: " << local_now << "\n";
+        std::cout << "UTC:   " << utc_now   << "\n";
+
+        // 4. Uptime & system CPU profile
         TM::Seconds<double> up_sec = TM::uptime();
         TM::PERF_ALL cpu = TM::system_profile();
         std::cout << "Uptime: " << up_sec << " s\n"
-                  << "CPU (idle / kernel / user ns): "
-                  << cpu.idle << " / " << cpu.kernel_mode << " / " << cpu.user_mode << "\n";
+                  << "CPU (ns) — idle: " << cpu.idle
+                  << ", kernel: " << cpu.kernel_mode
+                  << ", user: " << cpu.user_mode << "\n";
     } catch (const std::exception& ex) {
-        std::cerr << "SuSDT Error: " << ex.what() << "\n";
+        std::cerr << "SuSDT Error: " << ex.what() << '\n';
         return 1;
     }
+
     return 0;
 }
+```
 
-Author & Metadata
+---
 
-Library & Version: SuSDT v1.0.0
+## Author
 
-Author: Shelton Eduardo Pedro Mabelane
-
-Standard: C++20 (zero external dependencies)
+**Shelton Eduardo Pedro Mabelane**

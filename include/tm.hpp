@@ -136,13 +136,13 @@ namespace TM_PRIVATE_DETAILS{
         template <class T>
         T& serialize(T& printer) noexcept(noexcept(printer << Year << '-' << " - ")){
             printer << Year << '-' << Month << '-' << DayOfMonth 
-             << " - " << Hour << ':' << Minute << ':' << Second;
+             << " " << Hour << ':' << Minute << ':' << Second;
             return printer;
         }
 
         friend std::ostream& operator<<(std::ostream& printer, const DATETIME& source){
             printer << source.Year << '-' << source.Month << '-' << source.DayOfMonth 
-             << " - " << source.Hour << ':' << source.Minute << ':' << source.Second;
+             << " " << source.Hour << ':' << source.Minute << ':' << source.Second;
             return printer;
         }
     };

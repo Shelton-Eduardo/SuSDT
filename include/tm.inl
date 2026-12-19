@@ -92,7 +92,7 @@ TM_PRIVATE_DETAILS::time_unit<T, ratio> TM_PRIVATE_DETAILS::time_unit<T, ratio>:
 namespace TM{
     template <>
     struct PERF<>{
-        TM::Nanoseconds<> perfomance;
-        explicit PERF(Nanoseconds<> per) noexcept : perfomance(per){}
+        TM::Nanoseconds<> performance;
+        explicit PERF(Nanoseconds<> per) noexcept : performance(per){}
     };
 }

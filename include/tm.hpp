@@ -152,9 +152,9 @@ namespace TM{ // structs
     template <typename RETURN = void>
     struct PERF{
         RETURN return_value;
-        TM::Nanoseconds<> perfomance;
+        TM::Nanoseconds<> performance;
         constexpr PERF(RETURN&& val, TM::Nanoseconds<> per) noexcept(std::is_nothrow_move_constructible_v<RETURN>) : 
-            return_value(std::forward<RETURN>(val)), perfomance(per){}
+            return_value(std::forward<RETURN>(val)), performance(per){}
     };
 
     struct PERF_ALL{

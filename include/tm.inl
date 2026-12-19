@@ -74,6 +74,21 @@ TM_PRIVATE_DETAILS::time_unit<T, ratio> TM_PRIVATE_DETAILS::time_unit<T, ratio>:
     return temp;
 }
 
+template <typename T, std::size_t ratio>
+    requires std::is_arithmetic_v<T>
+TM_PRIVATE_DETAILS::time_unit<T, ratio>& TM_PRIVATE_DETAILS::time_unit<T, ratio>::operator--() noexcept {
+    --count;
+    return *this;
+}
+
+template <typename T, std::size_t ratio>
+    requires std::is_arithmetic_v<T>
+TM_PRIVATE_DETAILS::time_unit<T, ratio> TM_PRIVATE_DETAILS::time_unit<T, ratio>::operator--(int) noexcept {
+    time_unit<T, ratio> temp = *this;
+    --count;
+    return *temp;
+}
+
 namespace TM{
     template <>
     struct PERF<>{

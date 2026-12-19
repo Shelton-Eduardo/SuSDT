@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <ostream>
+#include <utility>
 
 namespace TM::Exceptions{
     class SystemFailure : std::exception{
@@ -62,6 +63,8 @@ namespace TM_PRIVATE_DETAILS {
         // Member Operators
         time_unit& operator++() noexcept;
         time_unit operator++(int) noexcept;
+        time_unit& operator--() noexcept;
+        time_unit operator--(int) noexcept;
 
         // Hidden Friend Functions (defined inline)
         friend std::ostream& operator<<(std::ostream& printer, const time_unit& source) {
@@ -81,7 +84,6 @@ namespace TM_PRIVATE_DETAILS {
 }
 
 namespace TM{
-
 // Base unit: 1 nanosecond = 1 tick
 template <typename T = std::uint64_t>
 using Nanoseconds = TM_PRIVATE_DETAILS::time_unit<T, 1ULL>;
@@ -117,6 +119,35 @@ template <typename T = std::uint64_t>
 using Decades = TM_PRIVATE_DETAILS::time_unit<T, 315'569'520'000'000'000ULL>;
 }
 
+namespace TM_PRIVATE_DETAILS{
+    struct DATETIME{
+        unsigned short Year;
+        unsigned short Month;
+        unsigned short DayOfWeek;
+        unsigned short DayOfMonth;
+        unsigned short Hour;
+        unsigned short Minute;
+        unsigned short Second;
+
+        constexpr DATETIME() noexcept;
+        DATETIME(unsigned short y, unsigned short m, unsigned short dw, unsigned short dm,
+            unsigned short th, unsigned short tm, unsigned short ts) noexcept;
+        
+        template <class T>
+        T& serialize(T& printer) noexcept(noexcept(printer << Year << '-' << " - ")){
+            printer << Year << '-' << Month << '-' << DayOfMonth 
+             << " - " << Hour << ':' << Minute << ':' << Second;
+            return printer;
+        }
+
+        friend std::ostream& operator<<(std::ostream& printer, const DATETIME& source){
+            printer << source.Year << '-' << source.Month << '-' << source.DayOfMonth 
+             << " - " << source.Hour << ':' << source.Minute << ':' << source.Second;
+            return printer;
+        }
+    };
+}
+
 namespace TM{ // structs
     template <typename RETURN = void>
     struct PERF{
@@ -148,18 +179,11 @@ namespace TM::HighPrecisionTimer{
     [[nodiscard]] auto perf_time(FUNC function, ARGS&&... args) noexcept(noexcept(function(std::forward<ARGS>(args)...)));
 }
 
+namespace TM::SystemTime{
+    TM_PRIVATE_DETAILS::DATETIME getcurrenttime(bool UTC = false);
+}
+
 
 #include "tm.inl"
 
 #endif
-
-/* To consider
-
-if constexpr (std::is_floating_point_v<T>) {
-            return (static_cast<T>(source.count) * static_cast<T>(RR::R)) / static_cast<T>(R);
-        } else {
-            return static_cast<T>((source.count * RR::R) / R);
-        }
-
-
-*/

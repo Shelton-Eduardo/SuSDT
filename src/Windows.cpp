@@ -54,8 +54,6 @@ namespace TM{
     }
 }
 
-
-
 namespace TM::HighPrecisionTimer{
     TM::Nanoseconds<> now() noexcept{
         LARGE_INTEGER ticks;
@@ -64,10 +62,16 @@ namespace TM::HighPrecisionTimer{
         const LONGLONG part  = (ticks.QuadPart % frequency.QuadPart) * 1000000000LL / frequency.QuadPart;
         return TM::Nanoseconds<>(whole + part);
     }
-
-
-
 }
 
-
+TM_PRIVATE_DETAILS::DATETIME TM::SystemTime::getcurrenttime(bool UTC){
+    SYSTEMTIME win_data;
+    if(!UTC) ::GetLocalTime(&win_data);
+    else    ::GetSystemTime(&win_data);
+    return TM_PRIVATE_DETAILS::DATETIME(
+        win_data.wYear, win_data.wMonth, win_data.wDayOfWeek, win_data.wDay,
+        win_data.wHour, win_data.wMinute, win_data.wSecond
+    );
+}
 #endif
+

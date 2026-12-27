@@ -23,13 +23,3 @@ namespace TM::HighPrecisionTimer{
         }
     }
 }
-
-#include <iostream>
-int main(){
-    TM::Minutes<double> t{TM::uptime()};
-    std::cout << t << std::endl;
-    auto b = TM::system_profile();
-    std::cout << "Kernel: " << TM::Minutes<double>(b.kernel_mode) << '\n' << "Idle: " <<
-    TM::Minutes<double>(b.idle) << '\n' << "User: " << TM::Minutes<double>(b.user_mode);
-    return 0;
-}
